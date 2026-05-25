@@ -1,0 +1,96 @@
+# ============================================================
+# platform.yaml — Mapa do Ecossistema da Plataforma
+# Substitua os paths e service names pelos valores reais
+# antes de rodar o agente no Devin
+# ============================================================
+
+platform:
+  name: "fc6-platform"
+  baseline_days: 1                      # histórico inicial de 1 dia
+  dry_run: true                         # gera relatório — não cria monitors ainda
+  datadog_env: "production"
+  cell_tag: "cell"
+  monitor_tag: "managed-by:sre-agent"
+  fp_rate_threshold: 0.05
+
+# ============================================================
+# PONTO DE ENTRADA DA PLATAFORMA
+# O agente começa aqui e traça todo o downstream
+# NÃO analisa quem chama este serviço — apenas o que está abaixo
+# ============================================================
+ingress:
+  service_name: "fc6-autorizador-authorization"
+  repo: "/workspace/fc6-autorizador"    # ← substitua pelo path real
+
+# ============================================================
+# REPOSITÓRIO DE INFRAESTRUTURA CENTRALIZADO
+# Terraform com toda a infra da plataforma
+# ============================================================
+infrastructure:
+  repo: "/workspace/infra-terraform"    # ← substitua pelo path real
+
+# ============================================================
+# SERVIÇOS DOWNSTREAM
+# Tudo abaixo do fc6-autorizador-authorization
+# Substitua names e paths pelos valores reais
+# O service_name deve ser EXATAMENTE como está no Datadog APM
+# ============================================================
+services:
+
+  # -- Camada de negócio principal --
+  - service_name: "fc6-order-service"           # ← substitua
+    repo: "/workspace/fc6-order-service"         # ← substitua
+    criticality: critical
+    team: "core"
+    oncall: "@pagerduty-core"
+
+  - service_name: "fc6-payment-service"         # ← substitua
+    repo: "/workspace/fc6-payment-service"       # ← substitua
+    criticality: critical
+    team: "payments"
+    oncall: "@pagerduty-payments"
+
+  - service_name: "fc6-inventory-service"       # ← substitua
+    repo: "/workspace/fc6-inventory-service"     # ← substitua
+    criticality: high
+    team: "catalog"
+    oncall: "@pagerduty-core"
+
+  # -- Workers / consumers --
+  - service_name: "fc6-order-worker"            # ← substitua
+    repo: "/workspace/fc6-order-worker"          # ← substitua
+    criticality: high
+    team: "core"
+    oncall: "@pagerduty-core"
+
+  - service_name: "fc6-notification-worker"     # ← substitua
+    repo: "/workspace/fc6-notification-worker"   # ← substitua
+    criticality: medium
+    team: "core"
+    oncall: "@slack-sre-alerts"
+
+  - service_name: "fc6-audit-service"           # ← substitua
+    repo: "/workspace/fc6-audit-service"         # ← substitua
+    criticality: medium
+    team: "platform"
+    oncall: "@slack-sre-alerts"
+
+  # -- Adicione novos serviços aqui seguindo o mesmo padrão --
+  # - service_name: "fc6-nome-do-servico"
+  #   repo: "/workspace/fc6-nome-do-servico"
+  #   criticality: critical | high | medium | low
+  #   team: "nome-do-time"
+  #   oncall: "@canal-de-alerta"
+
+# Notificações por criticidade
+notifications:
+  critical:
+    - "@pagerduty-critical"
+    - "@slack-incidents"
+  high:
+    - "@pagerduty-high"
+    - "@slack-sre-alerts"
+  medium:
+    - "@slack-sre-alerts"
+  low:
+    - "@slack-sre-low"
